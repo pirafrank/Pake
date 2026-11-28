@@ -529,6 +529,25 @@ pub fn set_zoom(window: WebviewWindow, percent: f64) -> Result<(), String> {
         .map_err(|e| format!("Failed to set zoom: {}", e))
 }
 
+/// Open a configured home window in this process, sharing its persistent profile.
+#[command]
+pub async fn open_app_window(window: WebviewWindow) -> Result<(), String> {
+    use crate::app::window::{
+        open_additional_window_safe, MultiWindowState, POPUP_WINDOW_LABEL_PREFIX,
+    };
+
+    let app = window.app_handle();
+    if !app.state::<MultiWindowState>().pake_config.multi_window {
+        return Err("Multi-window support is disabled".into());
+    }
+    if window.label().starts_with(POPUP_WINDOW_LABEL_PREFIX) {
+        return Err("Page popups cannot open app windows".into());
+    }
+    let app_handle = app.clone();
+    app.run_on_main_thread(move || open_additional_window_safe(&app_handle))
+        .map_err(|error| format!("Failed to dispatch new window: {error}"))
+}
+
 /// Native navigation for injected shortcuts (Linux/Windows Ctrl+R / [ / ]).
 /// Blank error pages have no JS context, so page `history` / `location` calls
 /// are no-ops; these use the platform webview API instead.

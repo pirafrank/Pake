@@ -29,5 +29,6 @@ describe('native IPC permission registration', () => {
     const capability = JSON.parse(read('capabilities/default.json'));
     expect(capability.remote).toBeUndefined();
     expect(capability.permissions).toContain('allow-download-file');
+    expect(capability.permissions).toContain('allow-open-app-window');
   });
 });

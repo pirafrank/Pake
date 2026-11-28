@@ -480,25 +480,31 @@ pub fn open_additional_window_safe(app: &AppHandle) {
     {
         let app_handle = app.clone();
         std::thread::spawn(move || {
-            if let Ok(window) = open_additional_window(&app_handle) {
-                // Fallback if PageLoadEvent::Finished never arrives.
-                let fallback = window.clone();
-                tauri::async_runtime::spawn(async move {
-                    tokio::time::sleep(tokio::time::Duration::from_millis(3_000)).await;
-                    reveal_built_window(&fallback);
-                });
+            match open_additional_window(&app_handle) {
+                Ok(window) => {
+                    // Fallback if PageLoadEvent::Finished never arrives.
+                    let fallback = window.clone();
+                    tauri::async_runtime::spawn(async move {
+                        tokio::time::sleep(tokio::time::Duration::from_millis(3_000)).await;
+                        reveal_built_window(&fallback);
+                    });
+                }
+                Err(error) => eprintln!("[Pake] Failed to open a new window: {error}"),
             }
         });
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        if let Ok(window) = open_additional_window(app) {
-            let fallback = window.clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(tokio::time::Duration::from_millis(3_000)).await;
-                reveal_built_window(&fallback);
-            });
+        match open_additional_window(app) {
+            Ok(window) => {
+                let fallback = window.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(tokio::time::Duration::from_millis(3_000)).await;
+                    reveal_built_window(&fallback);
+                });
+            }
+            Err(error) => eprintln!("[Pake] Failed to open a new window: {error}"),
         }
     }
 }
@@ -829,12 +835,13 @@ fn build_window(
     let user_agent = config.user_agent.get();
 
     let config_script = format!(
-        "window.pakeConfig = {}",
+        "window.pakeConfig = {}; window.pakeConfig.multi_window = {}",
         page_config(
             window_config,
             extensions_run(config),
             new_window_features.is_some()
-        )
+        ),
+        config.multi_window
     );
     // A host-provided marker avoids relying on a site's overridden user agent.
     #[cfg(target_os = "windows")]

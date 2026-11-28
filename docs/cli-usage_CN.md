@@ -557,6 +557,8 @@ pake https://chat.example.com --name ChatApp --multi-instance
 
 #### [multi-window]
 
+在 Windows 和 Linux 上，按 Ctrl+Shift+N 可在配置的主页打开新窗口。非隐私窗口共享应用的登录数据。关闭附加窗口会销毁它，主窗口仍遵循 `--hide-on-close` 设置。快捷键不会覆盖网页已处理的按键，在没有应用 IPC 权限的来源上不可用。
+
 允许在单进程实例内打开多个窗口，默认为 `false`。
 
 与 `--multi-instance` 的区别：

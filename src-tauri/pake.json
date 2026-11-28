@@ -1,7 +1,7 @@
 {
   "windows": [
     {
-      "url": "https://weekly.tw93.fun/en",
+      "url": "https://gemini.google.com",
       "url_type": "web",
       "hide_title_bar": true,
       "hide_window_decorations": false,
@@ -40,5 +40,5 @@
   "proxy_url": "",
   "download_dir": "",
   "multi_instance": false,
-  "multi_window": false
+  "multi_window": true
 }

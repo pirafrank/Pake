@@ -144,6 +144,13 @@ const windowShortcuts = {
 
 const shiftShortcuts = {
   h: () => nativeNavigate("home"),
+  n: () => {
+    window.__PAKE_NATIVE__?.core
+      ?.invoke?.("open_app_window")
+      ?.catch((error) => {
+        console.warn("[Pake] Failed to open a new window:", error);
+      });
+  },
 };
 
 const altShortcuts = {
@@ -173,6 +180,12 @@ function handleWindowShortcut(event) {
     action = window.pakeConfig?.page_popup
       ? undefined
       : shiftShortcuts[event.key?.toLowerCase?.()];
+    if (
+      event.key?.toLowerCase?.() === "n" &&
+      !window.pakeConfig?.multi_window
+    ) {
+      action = undefined;
+    }
   } else if (
     event.altKey &&
     !event.ctrlKey &&

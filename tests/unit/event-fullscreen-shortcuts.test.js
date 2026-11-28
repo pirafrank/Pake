@@ -66,7 +66,7 @@ function loadEventHelpers({
   let isFullscreen = initialFullscreen;
 
   const context = {
-    console,
+    console: { ...console },
     URL,
     Event,
     EventTarget,
@@ -207,6 +207,69 @@ function createKeyEvent(key, overrides = {}) {
 }
 
 describe("event fullscreen shortcuts", () => {
+  it.each(["Win32", "Linux x86_64"])(
+    "opens one app window on Ctrl+Shift+N on %s, including from an input",
+    (platform) => {
+      const context = loadEventHelpers({ platform });
+      context.window.pakeConfig.multi_window = true;
+      context.document.activeElement = createElement("input");
+      const event = createKeyEvent("N", { ctrlKey: true, shiftKey: true });
+
+      getWindowShortcutHandler(context)(event);
+
+      expect(context.invokeCalls).toEqual(["open_app_window"]);
+      expect(event.preventDefault).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([
+    { enabled: false },
+    { popup: true },
+    { event: { repeat: true } },
+    { event: { defaultPrevented: true } },
+    { event: { altKey: true } },
+    { event: { metaKey: true } },
+    { event: { shiftKey: false } },
+    { platform: "MacIntel" },
+  ])("leaves the new-window shortcut alone for %j", (options) => {
+    const context = loadEventHelpers({ platform: options.platform || "Win32" });
+    Object.assign(context.window.pakeConfig, {
+      multi_window: options.enabled !== false,
+      page_popup: options.popup,
+    });
+    const event = createKeyEvent("n", {
+      ctrlKey: true,
+      shiftKey: true,
+      ...options.event,
+    });
+
+    getWindowShortcutHandler(context)(event);
+
+    expect(context.invokeCalls).toEqual([]);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("reports a denied new-window IPC without opening a browser popup", async () => {
+    const context = loadEventHelpers();
+    context.window.pakeConfig.multi_window = true;
+    const error = new Error("origin is not allowed");
+    const warn = vi.fn();
+    context.window.__PAKE_NATIVE__.core.invoke = () => Promise.reject(error);
+    context.console.warn = warn;
+    context.window.open = vi.fn();
+
+    getWindowShortcutHandler(context)(
+      createKeyEvent("n", { ctrlKey: true, shiftKey: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(warn).toHaveBeenCalledWith(
+      "[Pake] Failed to open a new window:",
+      error,
+    );
+    expect(context.window.open).not.toHaveBeenCalled();
+  });
+
   it("preserves WebView2 native fullscreen and keeps the other platform polyfill", () => {
     const source = fs.readFileSync("src-tauri/src/app/window.rs", "utf8");
     const injection =

@@ -572,6 +572,8 @@ This is different from `--multi-instance`:
 
 When enabled, relaunching an already running app opens a new window instead of only focusing the existing one.
 
+On Windows and Linux, press Ctrl+Shift+N to open another window at the configured home page. Non-private windows share the app's login profile. Closing a secondary window destroys it; the main window still follows `--hide-on-close`. The shortcut leaves keys handled by the page alone and is unavailable on origins without app IPC permissions.
+
 On macOS, additional windows opened with Cmd+N join the app's native tab group. `window.open` popups stay outside it. On macOS and Windows, a sign-in popup with a size of its own, such as the Google button on TikTok, Notion and X or Sign in with Apple, opens as a separate window and closes once it has answered. A sign-in opened as a link, or as a `window.open` with no size, continues in the current window on macOS and Linux, and so does every sign-in popup on Linux.
 
 This can improve popup-based authentication flows, but it cannot bypass provider policy. Some providers, especially Google, may still reject sign-in inside embedded webviews.
